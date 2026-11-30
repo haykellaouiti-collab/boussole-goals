@@ -2,10 +2,20 @@
 <html lang="fr" class="scroll-smooth" dir="ltr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title id="docTitle">Boussole & Goals — Navigation, Urgences, POI & Guide de Séjour</title>
     <meta name="description" content="Plateforme PWA interactive de géolocalisation, boussole dynamique, numéros d'urgence par pays, carte de POI et carnet de voyage.">
-    <meta name="keywords" content="boussole GPS, urgence santé, pharmacie de garde, carte interactive, itinéraire waze, appartement meublé, hôtel, carnet de voyage">
+    <meta name="keywords" content="GPS compass, travel safety, emergency numbers, nearby services, travel planner, compass online, international travel">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#2563eb">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Boussole & Goals — GPS, Compass & Travel Safety">
+    <meta property="og:description" content="Free travel tools: compass, map, nearby services, emergency numbers and travel notebook.">
+    <meta property="og:image" content="https://haykellaouiti-collab.github.io/boussole-goals/assets/og.png">
+    <link rel="alternate" hreflang="fr" href="https://YOUR-DOMAIN.example/">
+    <link rel="alternate" hreflang="en" href="https://YOUR-DOMAIN.example/en/">
+    <link rel="alternate" hreflang="ar" href="https://YOUR-DOMAIN.example/ar/">
+    <link rel="alternate" hreflang="x-default" href="https://YOUR-DOMAIN.example/">
     
     <!-- Google Search Console -->
     <meta name="google-site-verification" content="pL6d6d0u4AJGMRSTwTJI539YIrtq3iVCi08YZ9IAChI" />
@@ -97,8 +107,7 @@
         }
     </style>
 
-    <!-- Code Google AdSense Global -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3266873353292561" crossorigin="anonymous"></script>
+    <!-- AdSense is intentionally not loaded on this tool-focused page. Place ads only on eligible editorial pages. -->
     <!-- Données Structurées Schema.org pour Google -->
     <script type="application/ld+json">
     {
@@ -1109,68 +1118,36 @@
         }
 
         // RECHERCHE DYNAMIQUE POI
-        function fetchNearbyPois(lat, lng) {
+        async function fetchNearbyPois(lat, lng) {
             poiMarkersGroup.clearLayers();
             const poiListContainer = document.getElementById('poiList');
-            poiListContainer.innerHTML = '';
+            poiListContainer.textContent = '';
             const t = translations[currentLang];
-
-            const mockPois = [
-                { name: "Pharmacie de Garde Principale", type: "pharmacy", lat: lat + 0.003, lng: lng + 0.002, category: t.filterPharmacy },
-                { name: "Clinique Urgence 24/7", type: "hospital", lat: lat - 0.004, lng: lng + 0.005, category: t.filterEmergency },
-                { name: "Café & Espace Coworking", type: "restaurant", lat: lat + 0.002, lng: lng - 0.003, category: t.filterDining },
-                { name: "Hôtel & Résidence Horizon", type: "hotel", lat: lat - 0.002, lng: lng - 0.004, category: t.filterHotels },
-                { name: "Station-Service & ATM", type: "fuel", lat: lat + 0.005, lng: lng + 0.001, category: t.filterServices },
-                { name: "Cabinet Médical de Garde", type: "doctors", lat: lat - 0.001, lng: lng + 0.003, category: t.filterEmergency }
-            ];
-
-            let count = 0;
-
-            mockPois.forEach(poi => {
-                if (activeCategory !== 'all' && poi.type !== activeCategory) return;
-                count++;
-
-                const distStr = calculateDistance(lat, lng, poi.lat, poi.lng);
-                
-                let badgeColor = "bg-brand-500";
-                if(poi.type === 'pharmacy') badgeColor = "bg-emerald-500";
-                if(poi.type === 'hospital' || poi.type === 'doctors') badgeColor = "bg-red-500";
-                if(poi.type === 'restaurant') badgeColor = "bg-amber-500";
-                if(poi.type === 'hotel') badgeColor = "bg-blue-500";
-                if(poi.type === 'fuel') badgeColor = "bg-purple-500";
-
-                const customIcon = L.divIcon({
-                    className: 'custom-poi-marker',
-                    html: `<div class="w-5 h-5 rounded-full ${badgeColor} border-2 border-white shadow-lg"></div>`,
-                    iconSize: [20, 20]
+            const status = document.getElementById('resultsCount');
+            status.textContent = 'Loading real places…';
+            const radius = 2500;
+            const query = `[out:json][timeout:20];(node(around:${radius},${lat},${lng})[amenity~"^(pharmacy|hospital|clinic|doctors|restaurant|cafe|fuel|bank|atm)$"];node(around:${radius},${lat},${lng})[tourism~"^(hotel|hostel|guest_house)$"];way(around:${radius},${lat},${lng})[amenity~"^(pharmacy|hospital|clinic|doctors|restaurant|cafe|fuel|bank|atm)$"];way(around:${radius},${lat},${lng})[tourism~"^(hotel|hostel|guest_house)$"];);out center tags;`;
+            try {
+                const res = await fetch('https://overpass-api.de/api/interpreter', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'}, body:'data='+encodeURIComponent(query)});
+                if(!res.ok) throw new Error('Overpass HTTP '+res.status);
+                const data = await res.json();
+                const mapTypes = {pharmacy:'pharmacy',hospital:'hospital',clinic:'hospital',doctors:'doctors',restaurant:'restaurant',cafe:'restaurant',fuel:'fuel',bank:'fuel',atm:'fuel',hotel:'hotel',hostel:'hotel',guest_house:'hotel'};
+                const pois=(data.elements||[]).map(el=>{const tags=el.tags||{};const type=tags.amenity||tags.tourism;const pLat=el.lat??el.center?.lat;const pLng=el.lon??el.center?.lon;return {name:tags.name||tags.brand||tags.operator||type, type:mapTypes[type]||type,lat:pLat,lng:pLng,category:type}}).filter(p=>p.name&&Number.isFinite(p.lat)&&Number.isFinite(p.lng));
+                const unique=Array.from(new Map(pois.map(p=>[`${p.lat.toFixed(5)},${p.lng.toFixed(5)},${p.name}`,p])).values());
+                let count=0;
+                unique.forEach(poi=>{
+                    if(activeCategory!=='all' && poi.type!==activeCategory) return;
+                    count++; const distStr=calculateDistance(lat,lng,poi.lat,poi.lng);
+                    let color='bg-brand-500'; if(poi.type==='pharmacy')color='bg-emerald-500';if(['hospital','doctors'].includes(poi.type))color='bg-red-500';if(poi.type==='restaurant')color='bg-amber-500';if(poi.type==='hotel')color='bg-blue-500';if(poi.type==='fuel')color='bg-purple-500';
+                    const icon=L.divIcon({className:'custom-poi-marker',html:`<div class="w-5 h-5 rounded-full ${color} border-2 border-white shadow-lg"></div>`,iconSize:[20,20]});
+                    const marker=L.marker([poi.lat,poi.lng],{icon}).addTo(poiMarkersGroup);
+                    const popup=document.createElement('div');popup.className='text-xs p-1';const b=document.createElement('b');b.textContent=poi.name;b.className='text-sm';popup.append(b,document.createElement('br'));const span=document.createElement('span');span.textContent=`${poi.category} — ${distStr}`;popup.append(span,document.createElement('br'));const a=document.createElement('a');a.href=`https://www.waze.com/ul?ll=${poi.lat},${poi.lng}&navigate=yes`;a.target='_blank';a.rel='noopener noreferrer';a.textContent=t.wazeNav;a.className='text-blue-600 font-bold block mt-1';popup.append(a);marker.bindPopup(popup);
+                    const card=document.createElement('div');card.className='p-3.5 rounded-2xl glass-card border hover:border-brand-500 transition flex items-center justify-between text-xs';const left=document.createElement('div');left.className='space-y-0.5';const name=document.createElement('span');name.textContent=poi.name;name.className='font-bold block';const cat=document.createElement('span');cat.textContent=`${poi.category} • ${distStr}`;cat.className='text-slate-500 font-medium';left.append(name,cat);const link=document.createElement('a');link.href=`https://maps.google.com/?q=${poi.lat},${poi.lng}`;link.target='_blank';link.rel='noopener noreferrer';link.textContent='↗ Maps';link.className='p-2 rounded-xl bg-slate-100 dark:bg-slate-800';card.append(left,link);poiListContainer.append(card);
                 });
-
-                const marker = L.marker([poi.lat, poi.lng], { icon: customIcon }).addTo(poiMarkersGroup);
-                marker.bindPopup(`
-                    <div class="text-xs p-1">
-                        <b class="text-sm">${poi.name}</b><br>
-                        <span class="text-slate-500">${poi.category} — à ${distStr}</span><br>
-                        <a href="https://www.waze.com/ul?ll=${poi.lat},${poi.lng}&navigate=yes" target="_blank" class="text-blue-600 font-bold block mt-1">${t.wazeNav}</a>
-                    </div>
-                `);
-
-                poiListContainer.innerHTML += `
-                    <div class="p-3.5 rounded-2xl glass-card border hover:border-brand-500 transition flex items-center justify-between text-xs">
-                        <div class="space-y-0.5">
-                            <span class="font-bold text-slate-900 dark:text-white block">${poi.name}</span>
-                            <span class="text-slate-500 font-medium">${poi.category} • <strong class="text-brand-600">${distStr}</strong></span>
-                        </div>
-                        <div class="flex gap-1">
-                            <a href="https://maps.google.com/?q=${poi.lat},${poi.lng}" target="_blank" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-brand-600 hover:text-white transition">
-                                <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
-                            </a>
-                        </div>
-                    </div>
-                `;
-            });
-
-            document.getElementById('resultsCount').innerText = `${count} POI`;
-            lucide.createIcons();
+                status.textContent=count?`${count} real places (OpenStreetMap)`:'No matching places found nearby';
+                if(count===0) poiListContainer.textContent='Try a different filter or zoom/location.';
+                lucide.createIcons();
+            } catch(err) {status.textContent='Nearby places unavailable';poiListContainer.textContent='The public OpenStreetMap service is temporarily unavailable. Try again later.';console.error(err);}
         }
 
         // FILTRAGE CATEGORIE
@@ -1386,21 +1363,9 @@
             document.getElementById('bookmarkModal').classList.add('hidden');
         }
 
-        function searchCustomAddress() {
-            const query = document.getElementById('poiSearchInput').value.trim();
-            if(!query) return;
-
-            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`)
-                .then(res => res.json())
-                .then(data => {
-                    if(data && data.length > 0) {
-                        const newLat = parseFloat(data[0].lat);
-                        const newLng = parseFloat(data[0].lon);
-                        map.setView([newLat, newLng], 15);
-                        L.marker([newLat, newLng]).addTo(map).bindPopup(`<b>${query}</b>`).openPopup();
-                        fetchNearbyPois(newLat, newLng);
-                    }
-                });
+        async function searchCustomAddress() {
+            const query=document.getElementById('poiSearchInput').value.trim(); if(!query)return;
+            try { const res=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`); if(!res.ok)throw new Error('Search unavailable');const data=await res.json();if(!data.length){alert('No address found.');return;}const lat=parseFloat(data[0].lat),lng=parseFloat(data[0].lon);map.setView([lat,lng],15);const popup=document.createElement('div');popup.textContent=query;L.marker([lat,lng]).addTo(map).bindPopup(popup).openPopup();fetchNearbyPois(lat,lng); }catch(e){alert('Address search failed. Please retry.');}
         }
 
         // INSTALL PWA
@@ -1486,5 +1451,5 @@
             }
         };
     </script>
-</body>
+<div class="text-center p-4"><a href="guides/index.html" class="underline">Travel guides and safety resources</a> · <a href="about.html" class="underline">About</a> · <a href="contact.html" class="underline">Contact</a> · <a href="privacy.html" class="underline">Privacy</a> · <a href="terms.html" class="underline">Terms</a></div></body>
 </html>
