@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://YOUR-DOMAIN.example/</loc></url>
-  <url><loc>https://YOUR-DOMAIN.example/about.html</loc></url>
-  <url><loc>https://YOUR-DOMAIN.example/contact.html</loc></url>
-  <url><loc>https://YOUR-DOMAIN.example/privacy.html</loc></url>
-  <url><loc>https://YOUR-DOMAIN.example/terms.html</loc></url>
-  <url><loc>https://YOUR-DOMAIN.example/guides/</loc></url>
-  <url><loc>https://YOUR-DOMAIN.example/guides/online-compass.html</loc></url>
-  <url><loc>https://YOUR-DOMAIN.example/guides/gps-compass.html</loc></url>
-  <url><loc>https://YOUR-DOMAIN.example/guides/travel-safety.html</loc></url>
-  <url><loc>https://YOUR-DOMAIN.example/guides/emergency-planning.html</loc></url>
-  <url><loc>https://YOUR-DOMAIN.example/guides/navigation-without-network.html</loc></url>
+  <url><loc>https://boussole-goals.vercel.app/</loc></url>
+  <url><loc>https://boussole-goals.vercel.app/about.html</loc></url>
+  <url><loc>https://boussole-goals.vercel.app/contact.html</loc></url>
+  <url><loc>https://boussole-goals.vercel.app/privacy.html</loc></url>
+  <url><loc>https://boussole-goals.vercel.app/terms.html</loc></url>
+  <url><loc>https://boussole-goals.vercel.app/guides/</loc></url>
+  <url><loc>https://boussole-goals.vercel.app/guides/online-compass.html</loc></url>
+  <url><loc>https://boussole-goals.vercel.app/guides/gps-compass.html</loc></url>
+  <url><loc>https://boussole-goals.vercel.app/guides/travel-safety.html</loc></url>
+  <url><loc>https://boussole-goals.vercel.app/guides/emergency-planning.html</loc></url>
+  <url><loc>https://boussole-goals.vercel.app/guides/navigation-without-network.html</loc></url>
 </urlset>
